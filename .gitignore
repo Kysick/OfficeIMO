@@ -202,6 +202,8 @@ PublishScripts/
 
 # NuGet Packages
 *.nupkg
+# Local feed committed for another machine (Build/Build-LocalPackages.ps1).
+!local-nuget/*.nupkg
 # NuGet Symbol Packages
 *.snupkg
 # The packages folder can be ignored because of Package Restore
