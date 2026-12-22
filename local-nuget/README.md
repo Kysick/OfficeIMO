@@ -14,7 +14,9 @@ adapters, and every OfficeIMO package those adapters depend on:
 The current packages use version `4.0.0-local.2` and include the Excel HTML
 `IncludeHeading` / `IncludeSheetHeadings` options. This version also uses the
 patched `System.Text.Json` 10.0.16 and `System.Text.Encoding.CodePages` 10.0.16
-packages for the netstandard2.0 and .NET Framework builds.
+packages for the netstandard2.0 and .NET Framework builds. See
+[SECURITY-AUDIT.md](SECURITY-AUDIT.md) for the review findings, dependency
+evidence and host-side controls.
 
 ## Consume on another machine
 
