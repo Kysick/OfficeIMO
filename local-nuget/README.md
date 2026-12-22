@@ -11,8 +11,10 @@ adapters, and every OfficeIMO package those adapters depend on:
 | XLSX to HTML | `OfficeIMO.Excel.Html` |
 | XLSX to CSV | `OfficeIMO.Excel.Csv` |
 
-The current packages use version `4.0.0-local.1` and include the Excel HTML
-`IncludeHeading` / `IncludeSheetHeadings` options.
+The current packages use version `4.0.0-local.2` and include the Excel HTML
+`IncludeHeading` / `IncludeSheetHeadings` options. This version also uses the
+patched `System.Text.Json` 10.0.16 and `System.Text.Encoding.CodePages` 10.0.16
+packages for the netstandard2.0 and .NET Framework builds.
 
 ## Consume on another machine
 
@@ -47,10 +49,21 @@ packages) still come from nuget.org.
 3. Reference the adapters you need with the local version:
 
 ```xml
-<PackageReference Include="OfficeIMO.Excel" Version="4.0.0-local.1" />
-<PackageReference Include="OfficeIMO.Excel.Pdf" Version="4.0.0-local.1" />
-<PackageReference Include="OfficeIMO.Excel.Html" Version="4.0.0-local.1" />
-<PackageReference Include="OfficeIMO.Excel.Csv" Version="4.0.0-local.1" />
+<PackageReference Include="OfficeIMO.Excel" Version="4.0.0-local.2" />
+<PackageReference Include="OfficeIMO.Excel.Pdf" Version="4.0.0-local.2" />
+<PackageReference Include="OfficeIMO.Excel.Html" Version="4.0.0-local.2" />
+<PackageReference Include="OfficeIMO.Excel.Csv" Version="4.0.0-local.2" />
+```
+
+The package hashes are listed in `SHA256SUMS.txt`. Verify a checkout before
+restoring it when the feed is used in a controlled environment:
+
+```powershell
+Get-Content .\local-nuget\SHA256SUMS.txt | ForEach-Object {
+    $hash, $file = $_ -split '\s+', 2
+    $actual = (Get-FileHash (Join-Path .\local-nuget $file) -Algorithm SHA256).Hash
+    if ($actual -ne $hash) { throw "Hash mismatch: $file" }
+}
 ```
 
 4. Restore with the new configuration, for example
@@ -61,7 +74,7 @@ packages) still come from nuget.org.
 Run the pack script from the repository root:
 
 ```powershell
-./Build/Build-LocalPackages.ps1 -Version 4.0.0-local.2
+./Build/Build-LocalPackages.ps1 -Version 4.0.0-local.3
 ```
 
 The script packs all ten packages with the same version, so their nuspec
