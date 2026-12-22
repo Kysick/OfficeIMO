@@ -49,6 +49,14 @@ public sealed class NewOfficeExcelHtmlOptionsCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter NoDefaultStyles { get; set; }
 
+    /// <summary>Omit the visible workbook heading; the HTML title is retained.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    public SwitchParameter NoHeading { get; set; }
+
+    /// <summary>Omit the heading before each worksheet.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    public SwitchParameter NoSheetHeadings { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new OfficeIMO.Excel.Html.ExcelHtmlExportOptions {
@@ -57,6 +65,8 @@ public sealed class NewOfficeExcelHtmlOptionsCommand : PSCmdlet {
         options.DocumentOutput.Title = Title;
         options.DocumentOutput.IncludeDefaultStyles = Theme != null;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(NoDefaultStyles))) options.DocumentOutput.IncludeDefaultStyles = !NoDefaultStyles.IsPresent;
+        if (NoHeading.IsPresent) options.IncludeHeading = false;
+        if (NoSheetHeadings.IsPresent) options.IncludeSheetHeadings = false;
         if (Theme != null) options.DocumentOutput.DocumentTheme = Theme.Resolve(OfficeTheme.FromDocument);
         if (MaxRowsPerSheet.HasValue) options.MaxRowsPerSheet = MaxRowsPerSheet.Value;
         if (EmptyCellText != null) options.EmptyCellText = EmptyCellText;

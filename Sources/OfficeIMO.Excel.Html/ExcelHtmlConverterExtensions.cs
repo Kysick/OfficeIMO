@@ -38,7 +38,9 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<main class=\"officeimo-document\"");
         OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
         body.Append('>');
-        body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Workbook"))).Append("</h1>");
+        if (options.IncludeHeading) {
+            body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Workbook"))).Append("</h1>");
+        }
         foreach (ExcelSheet sheet in workbook.Sheets) {
             AppendSheetTable(body, sheet, options, diagnostics);
         }
@@ -62,13 +64,15 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<main class=\"officeimo-document\"");
         OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
         body.Append('>');
-        body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Visual Review"))).Append("</h1>");
+        if (options.IncludeHeading) {
+            body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Visual Review"))).Append("</h1>");
+        }
         ExcelImageExportOptions visualOptions = ResolveWorkbookVisualOptions(options.VisualOptions);
         Dictionary<string, ExcelSheet> sheetsByName = workbook.Sheets.ToDictionary(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase);
         var reportedTableSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int svgIndex = 0;
         foreach (OfficeImageExportResult result in workbook.ToImages(OfficeImageExportFormat.Svg, visualOptions)) {
-            AppendSvgResult(body, result, CreateSvgNamespacePrefix(result, ++svgIndex), diagnostics);
+            AppendSvgResult(body, result, CreateSvgNamespacePrefix(result, ++svgIndex), options.IncludeSheetHeadings, diagnostics);
             string? resultName = result.Name;
             if (!string.IsNullOrWhiteSpace(resultName) && sheetsByName.TryGetValue(resultName!, out ExcelSheet? sheet)) {
                 if (reportedTableSheets.Add(sheet.Name)) ReportNamedTableLoss(sheet.GetTables(), diagnostics);
@@ -86,8 +90,10 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<main class=\"officeimo-document\"");
         OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
         body.Append('>');
-        body.Append("<h1>").Append(OfficeHtmlText.Escape(GetTitle(options, sheet.Name))).Append("</h1>");
-        AppendSvgResult(body, sheet.ToImage(OfficeImageExportFormat.Svg, ResolveWorkbookVisualOptions(options.VisualOptions).Clone()), "officeimo-sheet-svg-1-", diagnostics);
+        if (options.IncludeHeading) {
+            body.Append("<h1>").Append(OfficeHtmlText.Escape(GetTitle(options, sheet.Name))).Append("</h1>");
+        }
+        AppendSvgResult(body, sheet.ToImage(OfficeImageExportFormat.Svg, ResolveWorkbookVisualOptions(options.VisualOptions).Clone()), "officeimo-sheet-svg-1-", options.IncludeSheetHeadings, diagnostics);
         AppendVisualCommentInventory(body, sheet.GetComments());
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
         body.Append("</main>");
@@ -118,7 +124,9 @@ public static partial class ExcelHtmlConverterExtensions {
             .Append('"');
         AppendSheetVisibilityAttribute(body, sheet);
         body.Append('>');
-        body.Append("<h2>").Append(OfficeHtmlText.Escape(sheet.Name)).Append("</h2>");
+        if (options.IncludeSheetHeadings) {
+            body.Append("<h2>").Append(OfficeHtmlText.Escape(sheet.Name)).Append("</h2>");
+        }
 
         ParseUsedRange(usedRange, out int firstRow, out int firstColumn, out int rowCount, out int columnCount);
         int maxColumns = Math.Min(Math.Min(columnCount, columnLimit), options.MaxCellsPerSheet);
@@ -784,12 +792,14 @@ public static partial class ExcelHtmlConverterExtensions {
     }
 
     private static void AppendSvgResult(StringBuilder body, OfficeImageExportResult result, string idPrefix,
-        IList<HtmlDiagnostic> diagnostics) {
+        bool includeSheetHeading, IList<HtmlDiagnostic> diagnostics) {
         string svg = NamespaceSvgIds(AddGenericFontFallbacks(Encoding.UTF8.GetString(result.Bytes)), idPrefix);
         body.Append("<section class=\"officeimo-sheet\" data-officeimo-source-anchor=\"")
             .Append(OfficeHtmlText.EscapeAttribute(result.Source))
             .Append("\">");
-        body.Append("<h2>").Append(OfficeHtmlText.Escape(string.IsNullOrWhiteSpace(result.Name) ? "Worksheet" : result.Name)).Append("</h2>");
+        if (includeSheetHeading) {
+            body.Append("<h2>").Append(OfficeHtmlText.Escape(string.IsNullOrWhiteSpace(result.Name) ? "Worksheet" : result.Name)).Append("</h2>");
+        }
         body.Append("<div class=\"officeimo-visual-page\" data-officeimo-visual-owner=\"OfficeIMO.Core\">");
         body.Append(svg);
         body.Append("</div>");

@@ -11,7 +11,7 @@ Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelHtmlOptions [-Profile <OfficeExcelHtmlProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-MaxRowsPerSheet <Int32>] [-EmptyCellText <string>] [-NoDefaultStyles] [<CommonParameters>]
+New-OfficeExcelHtmlOptions [-Profile <OfficeExcelHtmlProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-MaxRowsPerSheet <Int32>] [-EmptyCellText <string>] [-NoDefaultStyles] [-NoHeading] [-NoSheetHeadings] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -70,6 +70,38 @@ Accept wildcard characters: False
 
 ### -NoDefaultStyles
 Do not include OfficeIMO default CSS styles.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoHeading
+Omit the visible workbook heading; the HTML title is retained.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoSheetHeadings
+Omit the heading before each worksheet.
 
 ```yaml
 Type: SwitchParameter

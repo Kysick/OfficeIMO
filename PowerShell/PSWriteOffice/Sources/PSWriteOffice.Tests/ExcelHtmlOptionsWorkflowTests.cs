@@ -22,6 +22,16 @@ public sealed class ExcelHtmlOptionsWorkflowTests {
         Assert.Same(theme, options.DocumentOutput.DocumentTheme);
         Assert.Equal("Operations", options.DocumentOutput.Title);
         Assert.True(options.DocumentOutput.IncludeDefaultStyles);
+        Assert.True(options.IncludeHeading);
+        Assert.True(options.IncludeSheetHeadings);
+
+        using var headless = PowerShell.Create();
+        headless.Runspace = runspace;
+        headless.AddScript("New-OfficeExcelHtmlOptions -NoHeading -NoSheetHeadings");
+        var headlessOptions = Assert.IsType<ExcelHtmlExportOptions>(Assert.Single(headless.Invoke()).BaseObject);
+        Assert.False(headless.HadErrors, string.Join(Environment.NewLine, headless.Streams.Error));
+        Assert.False(headlessOptions.IncludeHeading);
+        Assert.False(headlessOptions.IncludeSheetHeadings);
     }
 
     private static Runspace Open() {

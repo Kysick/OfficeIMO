@@ -33,6 +33,8 @@ Named Excel tables export as worksheet cells without their native table definiti
 
 Semantic tables show the worksheet as it reads in Excel: cell and table-style fills with their font colours, conditional fills and data bars, number formats (dates, percentages, grouping), Excel's general alignment for numbers, dates and Boolean values, and charts drawn as inline SVG with their data in a collapsible table. Gradient and patterned backgrounds currently use a flat colour and report an approximation; authored text colours remain intact. The raw value of every cell stays in `data-officeimo-value` for round trips. Set `ApplyCellPresentation = false` for raw cell text, and `RenderCharts = false` to keep charts as data tables only. The formula inventory (`IncludeFormulaInventory`) and visible object metadata such as chart type, anchor cell and pixel size (`IncludeObjectMetadata`) are opt-in; formulas still travel with their cells. The page title uses the `Title` option, then the workbook's title property, then the file name.
 
+The workbook `h1` and each worksheet `h2` are presentation headings, not worksheet content. `IncludeHeading` (default `true`) controls the workbook heading and `IncludeSheetHeadings` (default `true`) controls the per-worksheet headings. Set both to `false` to render only the worksheet grid; the HTML document `<title>` is unaffected.
+
 `HeaderMode` defaults to `None`, so ordinary worksheet rows remain data. Select
 `FirstRow` to emit a `thead` with column headers. Source cell borders and text
 formatting are serialized directly, including the workbook font with browser

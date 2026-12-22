@@ -118,6 +118,18 @@ public sealed class ExcelHtmlExportOptions {
     /// </summary>
     public ExcelHtmlHeaderMode HeaderMode { get; set; } = ExcelHtmlHeaderMode.None;
 
+    /// <summary>
+    /// When true, workbook output starts with an <c>h1</c> heading showing <see cref="Title"/>, the
+    /// workbook title property, or the file name. Set to false to omit it; the HTML document title is unaffected.
+    /// </summary>
+    public bool IncludeHeading { get; set; } = true;
+
+    /// <summary>
+    /// When true, each worksheet starts with an <c>h2</c> heading showing the sheet name. Set to false to
+    /// omit them and keep the worksheet grid as the only visible content.
+    /// </summary>
+    public bool IncludeSheetHeadings { get; set; } = true;
+
     /// <summary>Options used by the existing Excel SVG visual export lane.</summary>
     public ExcelImageExportOptions? VisualOptions { get; set; }
 
@@ -156,6 +168,8 @@ public sealed class ExcelHtmlExportOptions {
         MaxMergedRangesPerSheet = MaxMergedRangesPerSheet,
         EmptyCellText = EmptyCellText,
         HeaderMode = HeaderMode,
+        IncludeHeading = IncludeHeading,
+        IncludeSheetHeadings = IncludeSheetHeadings,
         VisualOptions = VisualOptions,
         IncludePivotInventory = IncludePivotInventory,
         ApplyCellPresentation = ApplyCellPresentation,
