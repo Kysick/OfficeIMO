@@ -67,6 +67,6 @@ public partial class ExcelDocument {
         if (TryBuildDirectTabularLegacyXls(options, cancellationToken, out byte[] bytes, directDestination)) { direct = true; return bytes; }
         PrepareWorkbookForSave(options, applyCalculationPolicy: false);
         cancellationToken.ThrowIfCancellationRequested();
-        return LegacyXlsWriter.WriteWorkbook(this);
+        return LegacyXlsWriter.WriteWorkbook(this, options?.DropUnsupportedXlsContent == true);
     }
 }

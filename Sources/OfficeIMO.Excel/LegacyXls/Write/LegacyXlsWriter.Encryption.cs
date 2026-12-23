@@ -24,7 +24,7 @@ internal static partial class LegacyXlsWriter {
         byte[] filePass = BiffRc4Encryption.CreateFilePassPayload(password, salt, verifier);
         byte[] Encrypt(byte[] bytes) => BiffRc4Encryption.EncryptWorkbookStream(bytes, password, salt);
         if (document.TryGetLegacyXlsPreservationPlan(options, out var plan)) return plan!.WriteEncrypted(filePass, Encrypt, maximumBytes, calculation);
-        byte[] workbook = BuildWorkbookStream(document, filePass, maximumBytes);
+        byte[] workbook = BuildWorkbookStream(document, filePass, maximumBytes, options?.DropUnsupportedXlsContent == true);
         return BuildCompoundFile(document, BiffRc4Encryption.EncryptWorkbookStream(workbook, password, salt), maximumBytes,
             bytes => BiffRc4Encryption.EncryptWorkbookStream(bytes, password, salt));
     }
@@ -40,7 +40,7 @@ internal static partial class LegacyXlsWriter {
         byte[] Encrypt(byte[] bytes) => BiffRc4RecordStreamCipher.Transform(bytes, session);
         byte[] prepared = document.TryGetLegacyXlsPreservationPlan(options, out var plan)
             ? plan!.WriteEncrypted(filePass, Encrypt, maximumBytes, calculation)
-            : BuildCompoundFile(document, Encrypt(BuildWorkbookStream(document, filePass, maximumBytes)), maximumBytes, Encrypt);
+            : BuildCompoundFile(document, Encrypt(BuildWorkbookStream(document, filePass, maximumBytes, options?.DropUnsupportedXlsContent == true)), maximumBytes, Encrypt);
         if (!OfficeCompoundFileReader.TryRead(prepared, out OfficeCompoundFile? compound, out string? error))
             throw new InvalidDataException("Encrypted XLS output could not be prepared: " + error);
         return LegacyXlsCompoundEncryption.ProtectSummaryEntries(compound!, protectedEntries, session, maximumBytes);

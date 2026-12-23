@@ -14,11 +14,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsWriter.SharedStringLookup sharedStrings,
             LegacyXlsFontTable fontTable,
-            LegacyXlsFormulaNameIndex formulaNameIndex) {
+            LegacyXlsFormulaNameIndex formulaNameIndex,
+            bool dropUnsupported = false) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheets);
             ArgumentNullException.ThrowIfNull(fontTable);
             ArgumentNullException.ThrowIfNull(formulaNameIndex);
+
+            if (dropUnsupported) {
+                return ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+            }
 
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
             OfficeXmlNode workbook = workbookPart.Root;

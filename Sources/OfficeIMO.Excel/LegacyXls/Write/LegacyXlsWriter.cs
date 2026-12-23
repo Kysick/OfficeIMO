@@ -15,10 +15,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static readonly byte[] WorkbookGlobalsBof = { 0x00, 0x06, 0x05, 0x00, 0xdb, 0x0b, 0xcc, 0x07, 0x41, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00 };
         private static readonly byte[] WorksheetBof = { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07, 0x41, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00 };
 
-        internal static byte[] WriteWorkbook(ExcelDocument document) {
+        internal static byte[] WriteWorkbook(ExcelDocument document, bool dropUnsupported = false) {
             ArgumentNullException.ThrowIfNull(document);
 
-            return WithinWorkbookSizeLimit(int.MaxValue, () => BuildCompoundFile(document, BuildWorkbookStream(document)));
+            return WithinWorkbookSizeLimit(int.MaxValue, () => BuildCompoundFile(document, BuildWorkbookStream(document, dropUnsupported: dropUnsupported)));
         }
 
         /// <summary>
@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return sourceWorkbookEntry?.Path ?? "Workbook";
         }
 
-        private static byte[] BuildWorkbookStream(ExcelDocument document, byte[]? filePass = null, long maximumBytes = int.MaxValue) {
+        private static byte[] BuildWorkbookStream(ExcelDocument document, byte[]? filePass = null, long maximumBytes = int.MaxValue, bool dropUnsupported = false) {
             var sheets = document.Sheets.ToArray();
             if (sheets.Length == 0) {
                 throw new InvalidOperationException("Native XLS saving requires at least one worksheet.");
@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
             var sharedStringItems = new SharedStringLookup(document);
-            OfficeXmlNode stylesheet = LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
+            OfficeXmlNode stylesheet = LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex, dropUnsupported);
             LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(stylesheet, sheets, fontTable);
             ReserveWorksheetTabColors(sheets, fontTable);
             var worksheetCells = new List<LegacyXlsCell>[sheets.Length];

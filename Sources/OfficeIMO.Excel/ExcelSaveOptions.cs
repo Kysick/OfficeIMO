@@ -107,6 +107,16 @@ namespace OfficeIMO.Excel {
         /// content cannot be represented by the selected output format. The default blocks the save.
         /// </summary>
         public bool AllowLoss { get; set; }
+
+        /// <summary>
+        /// When true, a native XLS save drops content that the BIFF8 destination cannot store
+        /// (for example tables, drawings, charts, images and unsupported worksheet extensions)
+        /// instead of rejecting the workbook. The editable cells, supported formulas, styles,
+        /// merges and hyperlinks are still written. Unsupported formulas still fail the save.
+        /// The default is false, which keeps the strict preflight.
+        /// </summary>
+        public bool DropUnsupportedXlsContent { get; set; }
+
         internal OfficeConversionLossPolicy LossPolicy {
             get => AllowLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
             set => AllowLoss = value == OfficeConversionLossPolicy.Allow;
@@ -146,6 +156,7 @@ namespace OfficeIMO.Excel {
                 ForceFullCalculationOnOpen = ForceFullCalculationOnOpen,
                 StrictOpenXml = StrictOpenXml,
                 LossPolicy = lossPolicy,
+                DropUnsupportedXlsContent = DropUnsupportedXlsContent,
                 SignatureMutationPolicy = SignatureMutationPolicy
             };
         }

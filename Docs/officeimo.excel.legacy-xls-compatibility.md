@@ -93,6 +93,8 @@ The BIFF8 writer handles the tested subset of worksheets, values, supported form
 
 XLSX supports more features and larger limits than BIFF8. Before native XLS output, OfficeIMO checks workbook structure, grid and payload limits, formulas, charts/drawings/images, tables and pivots, connections/query tables, threaded comments, unsupported VML, macro/signature content, and other unsupported destination features. A failed preflight leaves existing output unchanged.
 
+Set `ExcelSaveOptions.DropUnsupportedXlsContent = true` when a lossy editable XLS is preferable to refusing the workbook. The writer then drops tables, drawings, charts, images, chart sheets and unsupported worksheet extensions while keeping supported cells, formulas, styles, merges, hyperlinks and layout. Formula grammar that the native XLS writer does not support still fails the save. The default remains the strict preflight, which rejects unsupported content and leaves the destination untouched.
+
 ### Preserve imported BIFF8 workbooks
 
 Imported BIFF8 sources retain the original compound-file graph during supported
