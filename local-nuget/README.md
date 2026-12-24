@@ -11,7 +11,7 @@ adapters, and every OfficeIMO package those adapters depend on:
 | XLSX to HTML | `OfficeIMO.Excel.Html` |
 | XLSX to CSV | `OfficeIMO.Excel.Csv` |
 
-The current packages use version `4.0.0-local.3` and include the Excel HTML
+The current packages use version `4.0.0-local.4` and include the Excel HTML
 `IncludeHeading` / `IncludeSheetHeadings` options and the
 `DropUnsupportedXlsContent` native-XLS option. This version also uses the
 patched `System.Text.Json` 10.0.16 and `System.Text.Encoding.CodePages` 10.0.16
@@ -52,10 +52,10 @@ packages) still come from nuget.org.
 3. Reference the adapters you need with the local version:
 
 ```xml
-<PackageReference Include="OfficeIMO.Excel" Version="4.0.0-local.3" />
-<PackageReference Include="OfficeIMO.Excel.Pdf" Version="4.0.0-local.3" />
-<PackageReference Include="OfficeIMO.Excel.Html" Version="4.0.0-local.3" />
-<PackageReference Include="OfficeIMO.Excel.Csv" Version="4.0.0-local.3" />
+<PackageReference Include="OfficeIMO.Excel" Version="4.0.0-local.4" />
+<PackageReference Include="OfficeIMO.Excel.Pdf" Version="4.0.0-local.4" />
+<PackageReference Include="OfficeIMO.Excel.Html" Version="4.0.0-local.4" />
+<PackageReference Include="OfficeIMO.Excel.Csv" Version="4.0.0-local.4" />
 ```
 
 The package hashes are listed in `SHA256SUMS.txt`. Verify a checkout before
@@ -87,17 +87,18 @@ workbook.Save("output.xls", new ExcelSaveOptions {
 `DropUnsupportedXlsContent` keeps editable cells, supported formulas, styles,
 merges and hyperlinks, and drops features that BIFF8 cannot store: Excel
 tables, drawings, charts, images, chart sheets and unsupported worksheet
-extensions. Without the flag the strict preflight still rejects those features
-with `NotSupportedException`. Formula grammar the native XLS writer cannot
-encode, such as structured table references like `SUM(Sales[Amount])`, still
-fails the save.
+extensions. Unsupported font and style metadata is ignored or falls back to the
+default style instead of failing the whole workbook. Without the flag the
+strict preflight still rejects those features with `NotSupportedException`.
+Formula grammar the native XLS writer cannot encode, such as structured table
+references like `SUM(Sales[Amount])`, still fails the save.
 
 ## Rebuild the feed
 
 Run the pack script from the repository root:
 
 ```powershell
-./Build/Build-LocalPackages.ps1 -Version 4.0.0-local.4
+./Build/Build-LocalPackages.ps1 -Version 4.0.0-local.5
 ```
 
 The script packs all ten packages with the same version, so their nuspec

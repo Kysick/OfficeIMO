@@ -1,8 +1,8 @@
 # Security review: local OfficeIMO package feed
 
-- Date: 2026-12-23
-- Scope: the 10 packages in this folder, version `4.0.0-local.3`
-- Source revision of the packed assemblies: `9e3421a513c5b272e58c474d2e79d411bfe78d9b`
+- Date: 2026-12-24
+- Scope: the 10 packages in this folder, version `4.0.0-local.4`
+- Source revision of the packed assemblies: `1aa362845754cc8f81d8085d55a7ee8d9360490d`
 - Intended use: XLSX to PDF, XLS, HTML and CSV conversion in a closed project
 
 This is a source and package review, not a penetration test or a formal security
@@ -14,7 +14,7 @@ application still has to apply.
 The XLSX-to-output conversion path does not contain telemetry, outbound network
 calls, process launches, script engines or dynamic assembly loading. No known
 vulnerable NuGet dependency remains in either the `net10.0` or `netstandard2.0`
-dependency graph of version `4.0.0-local.3`.
+dependency graph of version `4.0.0-local.4`.
 
 The packages do contain explicit APIs for URL loading, remote image authoring
 and opening a saved file in the operating system's associated application.
@@ -22,10 +22,11 @@ Those APIs are not called by the conversion methods, but they are present in the
 same assemblies. Do not call them with untrusted input. See the residual-risk
 section below.
 
-Version `4.0.0-local.3` adds the opt-in `ExcelSaveOptions.DropUnsupportedXlsContent`
+Version `4.0.0-local.4` adds the opt-in `ExcelSaveOptions.DropUnsupportedXlsContent`
 flag. It is a lossy native XLS export path: unsupported tables, drawings,
 charts, images and chart sheets are dropped while supported cells, formulas and
-layout are written. It adds no network, process or dynamic-loading code.
+layout are written. Unsupported font and style metadata is ignored or falls back
+to the default style. It adds no network, process or dynamic-loading code.
 
 ## Packages in scope
 
@@ -158,7 +159,7 @@ path does not call them at all.
 
 ## Third-party dependencies and vulnerability scan
 
-Resolved external packages for the final `4.0.0-local.3` feed:
+Resolved external packages for the final `4.0.0-local.4` feed:
 
 - `net10.0`: AngleSharp 1.8.3, AngleSharp.Css 1.1.3.
 - `netstandard2.0` and `net472`: AngleSharp 1.8.3, AngleSharp.Css 1.1.3,
@@ -179,7 +180,7 @@ denial-of-service advisories:
 - GHSA-jhxf-6qff-p2jg / CVE-2026-128145
 - GHSA-mr7c-36pq-2g89 / CVE-2026-136570
 
-Both are fixed in `System.Text.Json` 10.0.16. Version `4.0.0-local.3` uses
+Both are fixed in `System.Text.Json` 10.0.16. Version `4.0.0-local.4` uses
 10.0.16. The Excel conversion path itself does not parse JSON; the dependency is
 present because `OfficeIMO.Excel` uses a serialization attribute. The package
 was still updated so a dependency scanner and an application that shares the
@@ -211,10 +212,12 @@ reused.
   `workbook["Sales"].SaveAsCsv("out.csv")`. All four outputs were produced.
   The HTML used `IncludeHeading = false` and `IncludeSheetHeadings = false` and
   contained no `<h1>` or `<h2>`.
-- Ran the native XLS save tests, including the new lossy-content tests, and
-  verified from the packed `4.0.0-local.3` package that a table/chart workbook
+- Ran 375 native XLS save tests, including the new lossy-content tests, and
+  verified from the packed `4.0.0-local.4` package that a table/chart workbook
   saves with `DropUnsupportedXlsContent = true`, keeps its cell values and
-  drops the table and chart.
+  drops the table and chart. A second packaged-consumer check confirmed that a
+  theme-font `scheme` attribute no longer blocks the save and that the cell
+  stays bold.
 - Ran `dotnet list package --vulnerable --include-transitive` for both target
   frameworks; no vulnerable packages were reported.
 - Verified the assembly dependency lists and the absence of network/process
@@ -230,9 +233,9 @@ the trusted input pipeline.
 
 ## Required controls in the consuming project
 
-1. Use only `4.0.0-local.3` (or a later patched version). Remove cached
-   `4.0.0-local.1` and `4.0.0-local.2` packages from the NuGet global packages
-   folder on every machine.
+1. Use only `4.0.0-local.4` (or a later patched version). Remove cached older
+   local packages (`4.0.0-local.1` through `4.0.0-local.3`) from the NuGet
+   global packages folder on every machine.
 2. Pin the repository commit or verify every `.nupkg` against `SHA256SUMS.txt`.
    Use NuGet package source mapping so `OfficeIMO.*` cannot silently resolve from
    nuget.org.
