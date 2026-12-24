@@ -28,23 +28,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal IReadOnlyList<byte[]> StyleRecords { get; }
 
         internal static LegacyXlsStyleTable Create(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, LegacyXlsFontTable fontTable,
-            IEnumerable<uint>? referencedStyleIndexes = null) {
+            IEnumerable<uint>? referencedStyleIndexes = null, bool dropUnsupported = false) {
             ArgumentNullException.ThrowIfNull(document);
-            return Create(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)), sheets, fontTable, referencedStyleIndexes);
+            return Create(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)), sheets, fontTable, referencedStyleIndexes, dropUnsupported);
         }
 
         internal static LegacyXlsStyleTable Create(OfficeXmlNode stylesheet, IReadOnlyList<ExcelSheet> sheets, LegacyXlsFontTable fontTable,
-            IEnumerable<uint>? referencedStyleIndexes = null) {
+            IEnumerable<uint>? referencedStyleIndexes = null, bool dropUnsupported = false) {
             ArgumentNullException.ThrowIfNull(sheets);
 
             SortedSet<uint> indexes = referencedStyleIndexes == null
                 ? CollectReferencedStyleIndexes(sheets) : new SortedSet<uint>(referencedStyleIndexes);
             if (referencedStyleIndexes == null) indexes.Add(0U);
 
-            return Create(stylesheet, indexes, fontTable);
+            return Create(stylesheet, indexes, fontTable, dropUnsupported);
         }
 
-        internal static LegacyXlsStyleTable Create(OfficeXmlNode stylesheet, IEnumerable<uint> openXmlStyleIndexes, LegacyXlsFontTable fontTable) {
+        internal static LegacyXlsStyleTable Create(OfficeXmlNode stylesheet, IEnumerable<uint> openXmlStyleIndexes, LegacyXlsFontTable fontTable,
+            bool dropUnsupported = false) {
             ArgumentNullException.ThrowIfNull(fontTable);
             List<OfficeXmlNode> openXmlCellFormats = ReadStyleCollection(stylesheet, "cellXfs", "xf");
             List<OfficeXmlNode> openXmlCellStyleFormats = ReadStyleCollection(stylesheet, "cellStyleXfs", "xf");
@@ -68,19 +69,32 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     : default;
 
                 if (openXmlStyleIndex != 0U && cellFormat.IsNone) {
-                    throw new NotSupportedException($"Native XLS saving cannot resolve Open XML style index {openXmlStyleIndex}.");
+                    if (!dropUnsupported) {
+                        throw new NotSupportedException($"Native XLS saving cannot resolve Open XML style index {openXmlStyleIndex}.");
+                    }
+                    map[openXmlStyleIndex] = ResolveDefaultStyleIndex(map, cellFormatRecords);
+                    continue;
                 }
 
-                OfficeXmlNode parentCellFormat = ResolveParentCellFormat(openXmlStyleIndex, cellFormat, openXmlCellStyleFormats);
-                ushort numberFormatId = ResolveNumberFormatId(openXmlStyleIndex, cellFormat, parentCellFormat, customNumberFormats, formatRecordsById);
-                ushort fontIndex = ResolveFontIndex(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFonts, fontTable);
-                bool applyFont = fontIndex != 0 || cellFormat.ReadBooleanAttribute("applyFont") == true;
-                FillInfo fill = ResolveFill(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFills, fontTable);
-                AlignmentInfo alignment = ResolveAlignment(openXmlStyleIndex, cellFormat, parentCellFormat);
-                BorderInfo border = ResolveBorder(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlBorders, fontTable);
-                ProtectionInfo protection = ResolveProtection(cellFormat, parentCellFormat);
-                map[openXmlStyleIndex] = checked((ushort)cellFormatRecords.Count);
-                cellFormatRecords.Add(BuildXfPayload(numberFormatId, fontIndex, applyFont, fill, alignment, border, protection));
+                try {
+                    OfficeXmlNode parentCellFormat = ResolveParentCellFormat(openXmlStyleIndex, cellFormat, openXmlCellStyleFormats);
+                    ushort numberFormatId = ResolveNumberFormatId(openXmlStyleIndex, cellFormat, parentCellFormat, customNumberFormats, formatRecordsById);
+                    ushort fontIndex = ResolveFontIndex(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFonts, fontTable);
+                    bool applyFont = fontIndex != 0 || cellFormat.ReadBooleanAttribute("applyFont") == true;
+                    FillInfo fill = ResolveFill(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFills, fontTable);
+                    AlignmentInfo alignment = ResolveAlignment(openXmlStyleIndex, cellFormat, parentCellFormat);
+                    BorderInfo border = ResolveBorder(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlBorders, fontTable);
+                    ProtectionInfo protection = ResolveProtection(cellFormat, parentCellFormat);
+                    map[openXmlStyleIndex] = checked((ushort)cellFormatRecords.Count);
+                    cellFormatRecords.Add(BuildXfPayload(numberFormatId, fontIndex, applyFont, fill, alignment, border, protection));
+                } catch (NotSupportedException) when (dropUnsupported) {
+                    if (openXmlStyleIndex == 0U) {
+                        map[0U] = checked((ushort)cellFormatRecords.Count);
+                        cellFormatRecords.Add(BuildXfPayload(0, 0, false, FillInfo.None, AlignmentInfo.None, BorderInfo.None, ProtectionInfo.Default));
+                    } else {
+                        map[openXmlStyleIndex] = ResolveDefaultStyleIndex(map, cellFormatRecords);
+                    }
+                }
             }
 
             return new LegacyXlsStyleTable(
@@ -88,6 +102,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 formatRecordsById.OrderBy(pair => pair.Key).Select(pair => pair.Value).ToArray(),
                 cellFormatRecords,
                 [BuildNormalStylePayload()]);
+        }
+
+        private static ushort ResolveDefaultStyleIndex(Dictionary<uint, ushort> map, List<byte[]> cellFormatRecords) {
+            if (map.TryGetValue(0U, out ushort defaultStyleIndex)) {
+                return defaultStyleIndex;
+            }
+
+            defaultStyleIndex = checked((ushort)cellFormatRecords.Count);
+            cellFormatRecords.Add(BuildXfPayload(0, 0, false, FillInfo.None, AlignmentInfo.None, BorderInfo.None, ProtectionInfo.Default));
+            map[0U] = defaultStyleIndex;
+            return defaultStyleIndex;
         }
 
         private static List<OfficeXmlNode> ReadStyleCollection(OfficeXmlNode stylesheet, string collection, string element) {

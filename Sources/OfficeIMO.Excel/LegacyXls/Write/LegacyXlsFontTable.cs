@@ -18,12 +18,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly Dictionary<string, ushort> _customColorIndexes = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<int> _reservedPaletteSlots = new();
         private readonly LegacyXlsThemeColorResolver? _themeColors;
+        private readonly bool _dropUnsupported;
         private List<string>? _paletteColors;
 
-        private LegacyXlsFontTable() => AddRequiredDefaultFonts();
+        private LegacyXlsFontTable(bool dropUnsupported = false) {
+            _dropUnsupported = dropUnsupported;
+            AddRequiredDefaultFonts();
+        }
 
-        private LegacyXlsFontTable(LegacyXlsThemeColorResolver themeColors, bool addDefaults = true) {
+        private LegacyXlsFontTable(LegacyXlsThemeColorResolver themeColors, bool addDefaults = true, bool dropUnsupported = false) {
             _themeColors = themeColors ?? throw new ArgumentNullException(nameof(themeColors));
+            _dropUnsupported = dropUnsupported;
             if (addDefaults) AddRequiredDefaultFonts();
         }
 
@@ -31,8 +36,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal byte[]? PaletteRecord => _paletteColors == null ? null : BuildPalettePayload(_paletteColors);
 
-        internal static LegacyXlsFontTable Create(ExcelDocument document) {
-            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document));
+        internal static LegacyXlsFontTable Create(ExcelDocument document, bool dropUnsupported = false) {
+            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document), dropUnsupported: dropUnsupported);
         }
 
         internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason) =>
@@ -50,7 +55,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             string context = richText ? "rich-text" : "cell";
             if (!SupportsFontPropertyMetadata(font, richText, context, out reason)) {
-                return false;
+                if (!_dropUnsupported) {
+                    return false;
+                }
+                reason = null;
             }
 
             if (!font.FirstChild.Exists && !font.HasAttributes) {
@@ -63,32 +71,74 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (fontName.Length > byte.MaxValue) {
-                reason = richText ? "rich-text comment font names longer than 255 characters" : "cell font names longer than 255 characters";
-                return false;
+                if (!_dropUnsupported) {
+                    reason = richText ? "rich-text comment font names longer than 255 characters" : "cell font names longer than 255 characters";
+                    return false;
+                }
+                fontName = fontName.Substring(0, byte.MaxValue);
             }
 
             OfficeXmlNode size = ExcelStylesheet.StyleCollection(font, "sz");
             double? parsedSize = size.DoubleAttribute("val");
             if (size.Exists && (!parsedSize.HasValue || double.IsNaN(parsedSize.Value))) {
-                reason = $"{context} font sizes that are not numbers";
-                return false;
+                if (!_dropUnsupported) {
+                    reason = $"{context} font sizes that are not numbers";
+                    return false;
+                }
+                parsedSize = null;
             }
 
             double fontSize = parsedSize ?? DefaultFontSize;
             if (fontSize <= 0 || fontSize * 20d > ushort.MaxValue) {
-                reason = richText ? "rich-text comment font sizes outside BIFF8 limits" : "cell font sizes outside BIFF8 limits";
-                return false;
+                if (!_dropUnsupported) {
+                    reason = richText ? "rich-text comment font sizes outside BIFF8 limits" : "cell font sizes outside BIFF8 limits";
+                    return false;
+                }
+                fontSize = DefaultFontSize;
             }
 
             if (!TryGetColorIndex(ExcelStylesheet.StyleCollection(font, "color"), richText ? "rich-text comment" : "cell", "font colors", out ushort colorIndex, out reason)) {
-                return false;
+                if (!_dropUnsupported) {
+                    return false;
+                }
+                colorIndex = AutomaticColorIndex;
+                reason = null;
             }
 
-            if (!TryGetFontByteProperty(font, context, "family", "font family", 0, out byte family, out reason)
-                || !TryGetFontByteProperty(font, context, "charset", "font character set", 1, out byte characterSet, out reason)
-                || !TryGetUnderlineStyle(ExcelStylesheet.StyleCollection(font, "u"), context, out byte underlineStyle, out reason)
-                || !TryGetFontEscapement(ExcelStylesheet.StyleCollection(font, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason)) {
+            bool familyRead = TryGetFontByteProperty(font, context, "family", "font family", 0, out byte family, out reason);
+            if (!familyRead && !_dropUnsupported) {
                 return false;
+            }
+            if (!familyRead) {
+                family = 0;
+                reason = null;
+            }
+
+            bool characterSetRead = TryGetFontByteProperty(font, context, "charset", "font character set", 1, out byte characterSet, out reason);
+            if (!characterSetRead && !_dropUnsupported) {
+                return false;
+            }
+            if (!characterSetRead) {
+                characterSet = 1;
+                reason = null;
+            }
+
+            bool underlineRead = TryGetUnderlineStyle(ExcelStylesheet.StyleCollection(font, "u"), context, out byte underlineStyle, out reason);
+            if (!underlineRead && !_dropUnsupported) {
+                return false;
+            }
+            if (!underlineRead) {
+                underlineStyle = 0;
+                reason = null;
+            }
+
+            bool escapementRead = TryGetFontEscapement(ExcelStylesheet.StyleCollection(font, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason);
+            if (!escapementRead && !_dropUnsupported) {
+                return false;
+            }
+            if (!escapementRead) {
+                escapement = LegacyXlsFontEscapement.None;
+                reason = null;
             }
 
             var key = new FontKey(

@@ -167,12 +167,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new InvalidOperationException("Native XLS saving requires at least one worksheet.");
             }
 
-            LegacyXlsFontTable fontTable = LegacyXlsFontTable.Create(document);
+            LegacyXlsFontTable fontTable = LegacyXlsFontTable.Create(document, dropUnsupported);
             LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
             var sharedStringItems = new SharedStringLookup(document);
             OfficeXmlNode stylesheet = LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex, dropUnsupported);
-            LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(stylesheet, sheets, fontTable);
+            LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(stylesheet, sheets, fontTable, dropUnsupported: dropUnsupported);
             ReserveWorksheetTabColors(sheets, fontTable);
             var worksheetCells = new List<LegacyXlsCell>[sheets.Length];
             for (int i = 0; i < sheets.Length; i++) {
