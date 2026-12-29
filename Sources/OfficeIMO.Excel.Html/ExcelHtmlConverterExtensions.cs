@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
+using System.Globalization;
 
 namespace OfficeIMO.Excel.Html;
 
@@ -168,9 +169,44 @@ public static partial class ExcelHtmlConverterExtensions {
         }
 
         bool firstRowIsHeader = options.HeaderMode == ExcelHtmlHeaderMode.FirstRow;
-        body.Append(options.ApplyCellPresentation
-            ? "<table class=\"officeimo-table\" style=\"border-collapse:collapse\">"
-            : "<table class=\"officeimo-table\">");
+
+        IReadOnlyList<ExcelColumnInfo> columnDefinitions = sheet.GetColumnDefinitions();
+        double defaultColumnPixels = (sheet.DefaultColumnWidth is ExcelColumnWidth configured && configured.ToCharacters(sheet) > 0D
+            ? configured
+            : ExcelColumnWidth.Characters(8.43D)).ToLength(sheet).ToPixels();
+        var columnPixels = new double[maxColumns];
+        double tableWidthPixels = 0D;
+        for (int column = 0; column < maxColumns; column++) {
+            int columnIndex = firstColumn + column;
+            double pixels = defaultColumnPixels;
+            for (int index = columnDefinitions.Count - 1; index >= 0; index--) {
+                ExcelColumnInfo definition = columnDefinitions[index];
+                if (columnIndex < definition.StartIndex || columnIndex > definition.EndIndex) {
+                    continue;
+                }
+                if (definition.Width is ExcelColumnWidth custom && custom.ToCharacters(sheet) > 0D) {
+                    pixels = custom.ToLength(sheet).ToPixels();
+                }
+                break;
+            }
+            columnPixels[column] = pixels;
+            tableWidthPixels += pixels;
+        }
+
+        body.Append("<table class=\"officeimo-table\" style=\"");
+        if (options.ApplyCellPresentation) {
+            body.Append("border-collapse:collapse;");
+        }
+        body.Append("table-layout:fixed;width:")
+            .Append(tableWidthPixels.ToString("0.###", CultureInfo.InvariantCulture))
+            .Append("px;\">");
+        body.Append("<colgroup>");
+        for (int column = 0; column < maxColumns; column++) {
+            body.Append("<col style=\"width:")
+                .Append(columnPixels[column].ToString("0.###", CultureInfo.InvariantCulture))
+                .Append("px\">");
+        }
+        body.Append("</colgroup>");
         if (firstRowIsHeader) {
             body.Append("<thead>");
         } else {

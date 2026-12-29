@@ -1,5 +1,6 @@
 using System.Globalization;
 using AngleSharp.Html.Parser;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Html;
 using OfficeIMO.Html;
@@ -88,6 +89,29 @@ public class HtmlExcelSemanticPresentation {
             .QuerySelector("[data-officeimo-cell=A1]")!.GetAttribute("style")!;
         Assert.Contains("font-family:'Aptos'", titleStyle, StringComparison.Ordinal);
         Assert.Contains(",sans-serif", titleStyle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SemanticTablesPreserveWorksheetColumnWidthsForRightAlignedText() {
+        using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
+        ExcelSheet sheet = workbook.AddSheet("Widths");
+        sheet.ColumnWidth(1, ExcelColumnWidth.Length(OfficeLength.Pixels(148)));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Pixels(106)));
+        sheet.Cell(21, 1).Value("Доход").SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
+        sheet.Cell(21, 2).Value("Вычеты").SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
+        sheet.Cell(25, 1).Value(1347090.50).NumberFormat("#,##0.00");
+        sheet.Cell(25, 2).Value(8400).NumberFormat("#,##0.00");
+
+        var table = new HtmlParser().ParseDocument(workbook.ToHtml()).QuerySelector("table.officeimo-table")!;
+        string tableStyle = table.GetAttribute("style")!;
+        Assert.Contains("table-layout:fixed", tableStyle, StringComparison.Ordinal);
+        Assert.Contains("width:254px", tableStyle, StringComparison.Ordinal);
+        var columns = table.QuerySelectorAll("colgroup > col").ToArray();
+        Assert.Equal(2, columns.Length);
+        Assert.Equal("width:148px", columns[0].GetAttribute("style"));
+        Assert.Equal("width:106px", columns[1].GetAttribute("style"));
+        Assert.Contains("text-align:right", table.QuerySelector("[data-officeimo-cell=A21]")!.GetAttribute("style"), StringComparison.Ordinal);
+        Assert.Contains("text-align:right", table.QuerySelector("[data-officeimo-cell=B21]")!.GetAttribute("style"), StringComparison.Ordinal);
     }
 
     [Theory]
