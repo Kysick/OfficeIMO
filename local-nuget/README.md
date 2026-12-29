@@ -11,9 +11,10 @@ adapters, and every OfficeIMO package those adapters depend on:
 | XLSX to HTML | `OfficeIMO.Excel.Html` |
 | XLSX to CSV | `OfficeIMO.Excel.Csv` |
 
-The current packages use version `4.0.0-local.4` and include the Excel HTML
-`IncludeHeading` / `IncludeSheetHeadings` options and the
-`DropUnsupportedXlsContent` native-XLS option. This version also uses the
+The current packages use version `4.0.0-local.5` and include the Excel HTML
+`IncludeHeading` / `IncludeSheetHeadings` options, worksheet column widths in
+the HTML table, and the `DropUnsupportedXlsContent` native-XLS option. This
+version also uses the
 patched `System.Text.Json` 10.0.16 and `System.Text.Encoding.CodePages` 10.0.16
 packages for the netstandard2.0 and .NET Framework builds. See
 [SECURITY-AUDIT.md](SECURITY-AUDIT.md) for the review findings, dependency
@@ -52,10 +53,10 @@ packages) still come from nuget.org.
 3. Reference the adapters you need with the local version:
 
 ```xml
-<PackageReference Include="OfficeIMO.Excel" Version="4.0.0-local.4" />
-<PackageReference Include="OfficeIMO.Excel.Pdf" Version="4.0.0-local.4" />
-<PackageReference Include="OfficeIMO.Excel.Html" Version="4.0.0-local.4" />
-<PackageReference Include="OfficeIMO.Excel.Csv" Version="4.0.0-local.4" />
+<PackageReference Include="OfficeIMO.Excel" Version="4.0.0-local.5" />
+<PackageReference Include="OfficeIMO.Excel.Pdf" Version="4.0.0-local.5" />
+<PackageReference Include="OfficeIMO.Excel.Html" Version="4.0.0-local.5" />
+<PackageReference Include="OfficeIMO.Excel.Csv" Version="4.0.0-local.5" />
 ```
 
 The package hashes are listed in `SHA256SUMS.txt`. Verify a checkout before
