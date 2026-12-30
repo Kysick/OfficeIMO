@@ -285,6 +285,31 @@ public static partial class ExcelHtmlConverterExtensions {
                     body.Append(" scope=\"col\"");
                 }
 
+                if (options.ApplyCellPresentation && !isMergedCell && hasSnapshot
+                    && snapshot!.Kind == ExcelCellValueKind.Text && cellText.Length > 0
+                    && string.IsNullOrEmpty(options.EmptyCellText)
+                    && cellStyle.HorizontalAlignment != "fill"
+                    && ResolveTextAlign(cellStyle.HorizontalAlignment, null) == "left"
+                    && options.AllowTextOverflow?.Invoke(sheet.Name, cellRow, cellColumn) == true) {
+                    double extraPixels = 0D;
+                    for (int next = column + 1; next < maxColumns; next++) {
+                        int nextColumn = firstColumn + next;
+                        if (mergeCursor.IsCoveredCell(nextColumn) || mergeCursor.TryGetOrigin(nextColumn, out _)
+                            || sheet.TryGetCellValueSnapshot(cellRow, nextColumn, out _)
+                            || (presentation != null && presentation.TryGetCell(cellRow, nextColumn, out ExcelVisualCell neighbor)
+                                && !string.IsNullOrEmpty(neighbor.Text))) {
+                            break;
+                        }
+                        extraPixels += columnPixels[next];
+                    }
+
+                    if (extraPixels > 0D) {
+                        // Paint over empty cells only. Keep each td and the worksheet grid intact.
+                        boxCss += ";white-space:pre;position:relative;z-index:1;overflow:visible;clip-path:inset(0 -"
+                            + extraPixels.ToString("0.###", CultureInfo.InvariantCulture) + "px 0 0)";
+                    }
+                }
+
                 bool splitCellDecorations = AppendExcelTextStyleAttributes(body, cellStyle, includeDecorations: richTextRuns.Count == 0, boxCss, options.IncludeDefaultStyles);
 
                 if (hasSnapshot) {

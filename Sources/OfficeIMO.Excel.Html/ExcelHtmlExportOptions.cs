@@ -146,6 +146,14 @@ public sealed class ExcelHtmlExportOptions {
     /// </summary>
     public bool ApplyCellPresentation { get; set; } = true;
 
+    /// <summary>
+    /// Selects left-aligned text cells that may use empty columns on the right in semantic HTML.
+    /// Arguments are the sheet name, one-based row and one-based column. Returning true overrides
+    /// automatic wrapping only when space is available. Explicit line breaks are preserved.
+    /// Null (the default) keeps normal wrapping. Requires ApplyCellPresentation.
+    /// </summary>
+    public System.Func<string, int, int, bool>? AllowTextOverflow { get; set; }
+
     /// <summary>Renders worksheet charts as inline SVG in semantic tables, with the chart data in a collapsible table. Defaults to true.</summary>
     public bool RenderCharts { get; set; } = true;
 
@@ -173,6 +181,7 @@ public sealed class ExcelHtmlExportOptions {
         VisualOptions = VisualOptions,
         IncludePivotInventory = IncludePivotInventory,
         ApplyCellPresentation = ApplyCellPresentation,
+        AllowTextOverflow = AllowTextOverflow,
         RenderCharts = RenderCharts,
         IncludeFormulaInventory = IncludeFormulaInventory,
         IncludeObjectMetadata = IncludeObjectMetadata,
