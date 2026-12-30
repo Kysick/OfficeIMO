@@ -1,8 +1,8 @@
 # Security review: local OfficeIMO package feed
 
-- Date: 2026-12-29
-- Scope: the 10 packages in this folder, version `4.0.0-local.5`
-- Source revision of the packed assemblies: `cdd2045eb163e8c4c645db9642e956780e7af591`
+- Date: 2026-12-30
+- Scope: the 10 packages in this folder, version `4.0.0-local.6`
+- Source revision of the packed assemblies: `9c712b9f8cfe5728334cca1f5d7b1056d4dc8adf`
 - Intended use: XLSX to PDF, XLS, HTML and CSV conversion in a closed project
 
 This is a source and package review, not a penetration test or a formal security
@@ -14,7 +14,7 @@ application still has to apply.
 The XLSX-to-output conversion path does not contain telemetry, outbound network
 calls, process launches, script engines or dynamic assembly loading. No known
 vulnerable NuGet dependency remains in either the `net10.0` or `netstandard2.0`
-dependency graph of version `4.0.0-local.5`.
+dependency graph of version `4.0.0-local.6`.
 
 The packages do contain explicit APIs for URL loading, remote image authoring
 and opening a saved file in the operating system's associated application.
@@ -22,13 +22,15 @@ Those APIs are not called by the conversion methods, but they are present in the
 same assemblies. Do not call them with untrusted input. See the residual-risk
 section below.
 
-Version `4.0.0-local.5` keeps the opt-in `ExcelSaveOptions.DropUnsupportedXlsContent`
+Version `4.0.0-local.6` keeps the opt-in `ExcelSaveOptions.DropUnsupportedXlsContent`
 flag. It is a lossy native XLS export path: unsupported tables, drawings,
 charts, images and chart sheets are dropped while supported cells, formulas and
 layout are written. Unsupported font and style metadata is ignored or falls back
 to the default style. It also preserves authored worksheet column widths in the
-semantic HTML table through a `<colgroup>` and `table-layout:fixed`. Neither
-change adds network, process or dynamic-loading code.
+semantic HTML table through a `<colgroup>` and `table-layout:fixed`, and adds the
+opt-in `ExcelHtmlExportOptions.AllowTextOverflow` callback so selected
+left-aligned text cells can overflow into empty columns on the right. None of
+these changes add network, process or dynamic-loading code.
 
 ## Packages in scope
 
@@ -161,7 +163,7 @@ path does not call them at all.
 
 ## Third-party dependencies and vulnerability scan
 
-Resolved external packages for the final `4.0.0-local.5` feed:
+Resolved external packages for the final `4.0.0-local.6` feed:
 
 - `net10.0`: AngleSharp 1.8.3, AngleSharp.Css 1.1.3.
 - `netstandard2.0` and `net472`: AngleSharp 1.8.3, AngleSharp.Css 1.1.3,
@@ -182,7 +184,7 @@ denial-of-service advisories:
 - GHSA-jhxf-6qff-p2jg / CVE-2026-128145
 - GHSA-mr7c-36pq-2g89 / CVE-2026-136570
 
-Both are fixed in `System.Text.Json` 10.0.16. Version `4.0.0-local.5` uses
+Both are fixed in `System.Text.Json` 10.0.16. Version `4.0.0-local.6` uses
 10.0.16. The Excel conversion path itself does not parse JSON; the dependency is
 present because `OfficeIMO.Excel` uses a serialization attribute. The package
 was still updated so a dependency scanner and an application that shares the
@@ -215,7 +217,7 @@ reused.
   The HTML used `IncludeHeading = false` and `IncludeSheetHeadings = false` and
   contained no `<h1>` or `<h2>`.
 - Ran 375 native XLS save tests, including the new lossy-content tests, and
-  verified from the packed `4.0.0-local.5` package that a table/chart workbook
+  verified from the packed `4.0.0-local.6` package that a table/chart workbook
   saves with `DropUnsupportedXlsContent = true`, keeps its cell values and
   drops the table and chart. A second packaged-consumer check confirmed that a
   theme-font `scheme` attribute no longer blocks the save and that the cell
@@ -238,8 +240,8 @@ the trusted input pipeline.
 
 ## Required controls in the consuming project
 
-1. Use only `4.0.0-local.5` (or a later patched version). Remove cached older
-   local packages (`4.0.0-local.1` through `4.0.0-local.4`) from the NuGet
+1. Use only `4.0.0-local.6` (or a later patched version). Remove cached older
+   local packages (`4.0.0-local.1` through `4.0.0-local.5`) from the NuGet
    global packages folder on every machine.
 2. Pin the repository commit or verify every `.nupkg` against `SHA256SUMS.txt`.
    Use NuGet package source mapping so `OfficeIMO.*` cannot silently resolve from

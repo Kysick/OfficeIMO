@@ -19,7 +19,7 @@ dotnet executable used to pack. Pass a full path when the machine has several SD
 #>
 [CmdletBinding()]
 param(
-    [string] $Version = '4.0.0-local.5',
+    [string] $Version = '4.0.0-local.6',
     [string] $OutputPath = (Join-Path $PSScriptRoot '..\local-nuget'),
     [string] $Dotnet = 'dotnet'
 )
